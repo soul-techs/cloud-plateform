@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: myriade-api
+  namespace: default
+spec:
+  selector:
+    app: myriade-api
+  ports:
+    - port: 80
+      targetPort: 8000
+  type: ClusterIP

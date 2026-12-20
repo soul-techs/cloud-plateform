@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myriade-api
+  namespace: default
+  labels:
+    app: myriade-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: myriade-api
+  template:
+    metadata:
+      labels:
+        app: myriade-api
+    spec:
+      containers:
+        - name: api
+          image: myriade-api:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
