@@ -4,9 +4,16 @@ metadata:
   name: myriade-ingress
   namespace: default
   annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
+    # rewrite-target retiré : inutile avec path: / en Prefix.
+    # À réintroduire uniquement si tu ajoutes des chemins à réécrire.
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
 spec:
   ingressClassName: nginx
+  tls:
+    - hosts:
+        - myriade.local
+        - api.myriade.local
+      secretName: myriade-tls
   rules:
     - host: myriade.local
       http:
@@ -20,11 +27,11 @@ spec:
                   number: 80
     - host: api.myriade.local
       http:
-          paths:
-            - path: /
-              pathType: Prefix
-              backend:
-                service:
-                  name: myriade-api
-                  port:
-                    number: 80
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: myriade-api
+                port:
+                  number: 80

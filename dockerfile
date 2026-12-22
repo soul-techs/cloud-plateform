@@ -20,7 +20,6 @@ WORKDIR /app
 
 
 
-# Copier le JAR en tant que appuser
  COPY --from=build --chown=ubuntu:ubuntu\
   /app/target/myriade-0.0.1-SNAPSHOT.jar app.jar
 
