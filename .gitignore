@@ -31,3 +31,14 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# TLS / Secrets — ne jamais commiter
+*.key
+*.crt
+argocd.key
+argocd.crt
+tls.key
+tls.crt
+*.secret.yaml
+postgres-secret.yaml
+myriade-api-secret.yaml
