@@ -1,0 +1,92 @@
+# ============================================================================
+# Frontend myriade-web — Deployment + Service
+#
+# Prérequis :
+#   - Image myriade-web chargée dans Kind :
+#       kind load docker-image myriade-web:latest --name myriade-local
+#   - Service myriade-api déployé (si le frontend appelle /api/...)
+#
+# Rappel Kind :
+#   - imagePullPolicy: Never impose de charger l'image manuellement
+#   - Après rebuild : kind load + kubectl rollout restart
+# ============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myriade-web
+  namespace: default
+  labels:
+    app: myriade-web
+spec:
+  replicas: 1
+
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
+  selector:
+    matchLabels:
+      app: myriade-web
+
+  template:
+    metadata:
+      labels:
+        app: myriade-web
+    spec:
+      terminationGracePeriodSeconds: 30
+
+      # --- securityContext du POD ---
+      # Adapter runAsUser à l'uid de l'image :
+      #   docker inspect myriade-web:latest --format '{{.Config.User}}'
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+      containers:
+        - name: web
+          image: myriade-web:latest
+          imagePullPolicy: Never
+
+          ports:
+            - name: http
+              containerPort: 3000
+
+          # --- securityContext du CONTENEUR ---
+          securityContext:
+            allowPrivilegeEscalation: false
+
+          # Probes : adapter le path à un endpoint réel.
+          # Si pas de /health, utiliser tcpSocket en attendant.
+          readinessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 15
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          livenessProbe:
+            tcpSocket:
+              port: 3000
+            initialDelaySeconds: 25
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+
+          # Variables runtime si besoin (⚠️ NEXT_PUBLIC_* / VITE_* sont
+          # inlinées au build, pas lues ici — voir note ci-dessus).
+          # envFrom:
+          #   - secretRef:
+          #       name: myriade-web-secret

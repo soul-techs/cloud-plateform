@@ -1,3 +1,17 @@
+# ============================================================================
+# API myriade — Deployment + Service
+#
+# Prérequis :
+#   - Image myriade-api chargée dans Kind :
+#       kind load docker-image myriade-api:latest --name myriade-local
+#   - Secret myriade-api-secret (DATABASE_URL, etc.)
+#   - Service postgres déployé (pour la connexion à la base)
+#   - Service myriade-api (ci-dessous) pour que l'Ingress le joigne
+#
+# Rappel Kind :
+#   - imagePullPolicy: Never impose de charger l'image manuellement
+#   - Après rebuild : kind load + kubectl rollout restart
+# ============================================================================
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -7,17 +21,80 @@ metadata:
     app: myriade-api
 spec:
   replicas: 1
+
+  # maxUnavailable: 0 -> au moins 1 pod disponible pendant la mise à jour.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+
   selector:
     matchLabels:
       app: myriade-api
+
   template:
     metadata:
       labels:
         app: myriade-api
     spec:
+      terminationGracePeriodSeconds: 30
+
+      # --- securityContext du POD ---
+      # Adapter runAsUser/runAsGroup à l'uid réel de l'image
+      # (vérifier avec : docker inspect myriade-api:latest --format '{{.Config.User}}')
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
       containers:
         - name: api
           image: myriade-api:latest
+          # Never = ne jamais tirer depuis un registry. L'image doit être
+          # chargée dans Kind via `kind load docker-image`.
+          # Avec un tag versionné (myriade-api:1.0.0), préférer IfNotPresent.
           imagePullPolicy: Never
+
           ports:
-            - containerPort: 8000
+            - name: http
+              containerPort: 8000
+
+          # --- securityContext du CONTENEUR ---
+          securityContext:
+            allowPrivilegeEscalation: false
+
+          # Variables d'environnement depuis le Secret.
+          # Le Secret doit exister avant le pod, sinon CreateContainerConfigError.
+          envFrom:
+            - secretRef:
+                name: myriade-api-secret
+
+          # Probes : adapter le path à un endpoint réel de ton API.
+          # Si /health n'existe pas encore, utiliser tcpSocket en attendant.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 65
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi

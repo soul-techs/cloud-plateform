@@ -1,12 +1,20 @@
+
+# ============================================================================
+# Service myriade-api — expose le pod sur le port 80 (cible de l'Ingress)
+# ============================================================================
 apiVersion: v1
 kind: Service
 metadata:
   name: myriade-api
   namespace: default
+  labels:
+    app: myriade-api
 spec:
   selector:
     app: myriade-api
   ports:
-    - port: 80
-      targetPort: 8000
+    - name: http
+      port: 80           # port exposé par le Service (appelé par l'Ingress)
+      targetPort: 8000   # port du conteneur
+      protocol: TCP
   type: ClusterIP

@@ -1,0 +1,106 @@
+
+# ============================================================================
+# PostgreSQL 16 (Alpine) — 1 réplica, volume persistant
+#
+# Prérequis (à créer avant) :
+#   - Secret  postgres-secret  (POSTGRES_PASSWORD obligatoire)
+#   - PVC     postgres-pvc     (RWO, 5Gi)
+#
+# Particularités PostgreSQL :
+#   - PGDATA est déplacé dans un sous-répertoire "pgdata" pour éviter le
+#     conflit avec lost+found / permissions root sur un PVC neuf.
+#   - fsGroup: 999 rend le volume accessible à l'utilisateur postgres.
+#   - strategy: Recreate évite deux instances simultanées sur le même PVC.
+# ============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres
+  namespace: default
+  labels:
+    app: postgres
+spec:
+  replicas: 1
+
+  # Recreate : l'ancien pod est arrêté AVANT le démarrage du nouveau.
+  # Évite que deux PostgreSQL écrivent dans le même PVC (corruption).
+  strategy:
+    type: Recreate
+
+  selector:
+    matchLabels:
+      app: postgres
+
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      # Arrêt propre : laisse le temps à PostgreSQL de faire son CHECKPOINT.
+      terminationGracePeriodSeconds: 60
+
+      # Contexte de sécurité : l'image postgres tourne en uid 999.
+      # fsGroup: 999 -> Kubernetes chown le PVC à 999 au montage.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+
+
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+
+          ports:
+            - name: postgres
+              containerPort: 5432
+
+          # Variables injectées depuis le Secret (POSTGRES_USER, POSTGRES_PASSWORD,
+          # POSTGRES_DB...). Le Secret doit exister avant le pod.
+          envFrom:
+            - secretRef:
+                name: postgres-secret
+
+          # PGDATA dans un sous-répertoire : contourne le problème
+          # "directory exists but is not empty" (lost+found, permissions).
+          env:
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+
+          # pg_isready est fourni par l'image officielle : pas d'installation.
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 6
+
+          livenessProbe:
+            exec:
+              command: ["pg_isready", "-U", "postgres"]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: postgres-pvc
