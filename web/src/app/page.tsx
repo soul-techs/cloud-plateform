@@ -7,12 +7,12 @@ export default function Home() {
   const [health, setHealth] = useState('...');
 
   useEffect(() => {
-    fetch('http://api.myriade.local/')
+    fetch('/api/')
         .then(res => res.json())
     .then(data => setMessage(data.message))
         .catch(err => setMessage('Erreur: '+ err.message))
 
-    fetch('http://api.myriade.local/health')
+    fetch('/api/health')
         .then(res => res.json())
         .then(data => setHealth(data.status))
     .catch(err => setHealth('Erreur: '))
