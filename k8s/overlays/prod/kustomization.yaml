@@ -1,35 +1,45 @@
+# k8s/overlays/prod/kustomization.yaml
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
   - ../../base
 
-# Patches specifique en prod
 patches:
-  - target:
-      kind: Deployment
-      name: myriade-web
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 3
-
-  - target:
-      kind: deployment
-      name: myriade-api
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 3
-
-# Images depuis un registre on utilise pas latest
+  # myriade-web : image ghcr.io + pullPolicy + replicas + imagePullSecrets
   - target:
       kind: Deployment
       name: myriade-web
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: ghcr.io/soul-techs/cloud-plateform.git/myriade-api:1.0.0
+        value: ghcr.io/soul-techs/myriade-web:latest
       - op: replace
-        path: /spec/template/containers/0/imagePullPolicy
+        path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
+      - op: replace
+        path: /spec/replicas
+        value: 2
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: ghcr-secret
+
+  # myriade-api : idem
+  - target:
+      kind: Deployment
+      name: myriade-api
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/image
+        value: ghcr.io/soul-techs/myriade-api:latest
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent
+      - op: replace
+        path: /spec/replicas
+        value: 2
+      - op: add
+        path: /spec/template/spec/imagePullSecrets
+        value:
+          - name: ghcr-secret

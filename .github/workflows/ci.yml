@@ -10,19 +10,16 @@ env:
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ghcr.io/soul-techs
 
-
 jobs:
   build-and-push:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
-      packages: write
-
+      contents: write       # ← pour git push
+      packages: write       # ← pour ghcr.io
 
     steps:
-      - name: checkout
+      - name: Checkout
         uses: actions/checkout@v4
-
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -30,7 +27,6 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-
 
       - name: Test API (Maven)
         run: mvn -B test
@@ -48,7 +44,7 @@ jobs:
           context: ./web
           push: true
           tags: |
-            ${{  env.IMAGE_PREFIX }}/myriade-web:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}/myriade-web:${{ github.sha }}
             ${{ env.IMAGE_PREFIX }}/myriade-web:latest
 
       - name: Build and push api
@@ -64,3 +60,14 @@ jobs:
         run: |
           kubectl kustomize k8s/overlays/local > /dev/null
           echo "Kustomize build OK"
+
+      - name: Update prod overlay with new image tag
+        run: |
+          SHA=${{ github.sha }}
+          sed -i "s|ghcr.io/soul-techs/myriade-web:.*|ghcr.io/soul-techs/myriade-web:${SHA}|" k8s/overlays/prod/kustomization.yaml
+          sed -i "s|ghcr.io/soul-techs/myriade-api:.*|ghcr.io/soul-techs/myriade-api:${SHA}|" k8s/overlays/prod/kustomization.yaml
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add k8s/overlays/prod/kustomization.yaml
+          git diff --cached --quiet || git commit -m "cd: update images to ${SHA} [skip ci]"
+          git push
