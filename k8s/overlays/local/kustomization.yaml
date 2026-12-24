@@ -12,7 +12,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: ghcr.io/soul-techs/myriade-web:922a77b539240c075479799863fa5437c9e09a52
+        value: ghcr.io/soul-techs/myriade-web:8ce038d03a6152a587889d56d7b30e3362eb266e
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
@@ -30,7 +30,7 @@ patches:
     patch: |-
       - op: replace
         path: /spec/template/spec/containers/0/image
-        value: ghcr.io/soul-techs/myriade-api:922a77b539240c075479799863fa5437c9e09a52
+        value: ghcr.io/soul-techs/myriade-api:8ce038d03a6152a587889d56d7b30e3362eb266e
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
