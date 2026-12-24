@@ -64,7 +64,7 @@ jobs:
       - name: Install kustomize
         run: |
           KUSTOMIZE_VERSION=v5.8.3
-          curl -sSl  "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3/kustomize_v5.8.3_darwin_amd64.tar.gz" | tar xz
+          curl -sSl  "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.8.3/kustomize_v5.8.3_linux_arm64.tar.gz" | tar xz
           sudo mv kustomize /usr/local/bin/
 
       - name: Update local overlay with new image tag
