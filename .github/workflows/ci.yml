@@ -61,11 +61,18 @@ jobs:
           kubectl kustomize k8s/overlays/local > /dev/null
           echo "Kustomize build OK"
 
+      - name: Install kustomize
+        run: |
+          curl -sSl  "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv5.4.3/kustomize_v5.4.3_linux_amd64.tar.gz" | tar xz
+          sudo mv kustomize /usr/local/bin/
+
       - name: Update local overlay with new image tag
         run: |
           SHA=${{ github.sha }}
-          sed -i "s|ghcr.io/soul-techs/myriade-web:.*|ghcr.io/soul-techs/myriade-web:${SHA}|" k8s/overlays/local/kustomization.yaml
-          sed -i "s|ghcr.io/soul-techs/myriade-api:.*|ghcr.io/soul-techs/myriade-api:${SHA}|" k8s/overlays/local/kustomization.yaml
+          cd k8s/overlays/local
+          kustomize edit set image ghcr.io/soul-techs/myriade-web=ghcr.io/soul-techs/myriade-web:${SHA}
+          kustomize edit set image ghcr.io/soul-techs/myriade-api=ghcr.io/soul-techs/myriade-api:${SHA}
+          cd ../../..
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add k8s/overlays/local/kustomization.yaml

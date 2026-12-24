@@ -5,14 +5,19 @@ kind: Kustomization
 resources:
   - ../../base
 
+images:
+  - name: myriade-web
+    newName: ghcr.io/soul-techs/myriade-web
+    newTag: latest
+  - name: myriade-api
+    newName: ghcr.io/soul-tech/myriade-api
+    newTag: latest
+
 patches:
   - target:
       kind: Deployment
       name: myriade-web
     patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/image
-        value: ghcr.io/soul-techs/myriade-web:8ce038d03a6152a587889d56d7b30e3362eb266e
       - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
@@ -29,14 +34,11 @@ patches:
       name: myriade-api
     patch: |-
       - op: replace
-        path: /spec/template/spec/containers/0/image
-        value: ghcr.io/soul-techs/myriade-api:8ce038d03a6152a587889d56d7b30e3362eb266e
-      - op: replace
         path: /spec/template/spec/containers/0/imagePullPolicy
         value: IfNotPresent
       - op: replace
         path: /spec/replicas
-        value: 2
+        value: 3
       - op: add
         path: /spec/template/spec/imagePullSecrets
         value:
