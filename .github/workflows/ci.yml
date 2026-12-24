@@ -61,13 +61,13 @@ jobs:
           kubectl kustomize k8s/overlays/local > /dev/null
           echo "Kustomize build OK"
 
-      - name: Update prod overlay with new image tag
+      - name: Update local overlay with new image tag
         run: |
           SHA=${{ github.sha }}
-          sed -i "s|ghcr.io/soul-techs/myriade-web:.*|ghcr.io/soul-techs/myriade-web:${SHA}|" k8s/overlays/prod/kustomization.yaml
-          sed -i "s|ghcr.io/soul-techs/myriade-api:.*|ghcr.io/soul-techs/myriade-api:${SHA}|" k8s/overlays/prod/kustomization.yaml
+          sed -i "s|ghcr.io/soul-techs/myriade-web:.*|ghcr.io/soul-techs/myriade-web:${SHA}|" k8s/overlays/local/kustomization.yaml
+          sed -i "s|ghcr.io/soul-techs/myriade-api:.*|ghcr.io/soul-techs/myriade-api:${SHA}|" k8s/overlays/local/kustomization.yaml
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add k8s/overlays/prod/kustomization.yaml
-          git diff --cached --quiet || git commit -m "cd: update images to ${SHA} [skip ci]"
+          git add k8s/overlays/local/kustomization.yaml
+          git diff --cached --quiet || git commit -m "cd: update local images to ${SHA} [skip ci]"
           git push
