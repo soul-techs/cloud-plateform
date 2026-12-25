@@ -8,6 +8,34 @@ resources:
   - ../../base
 
 patches:
+  - target:
+      kind: Ingress
+      name: myriade-ingress-web
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: myriade.prod.local
+      - op: replace
+        path: /spec/tls
+        value:
+          - hosts:
+              - myriade.prod.local
+            secretName: myriade-tls
+          
+
+  - target:
+      kind: Ingress
+      name: myriade-ingress-api
+    patch: |-
+      - op: replace
+        path: /spec/rules/0/host
+        value: myriade.prod.local
+      - op: add
+        path: /spec/tls
+        value:
+          - hosts:
+              - myriade.prod.local
+            secretName: myriade-tls
   # myriade-web : image ghcr.io + pullPolicy + replicas + imagePullSecrets
   - target:
       kind: Deployment
