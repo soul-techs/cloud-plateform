@@ -13,7 +13,7 @@ images:
   newName: ghcr.io/soul-techs/myriade-web
   newTag: 477d28d1050360ef894980a2367d22311340dc06
 - name: myriade-api
-  newName: ghcr.io/soul-tech/myriade-api
+  newName: ghcr.io/soul-techs/myriade-api
   newTag: latest
 - name: myriade-web
   newName: ghcr.io/soul-techs/myriade-web
