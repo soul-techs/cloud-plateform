@@ -57,7 +57,7 @@ jobs:
             ${{ env.IMAGE_PREFIX }}/myriade-api:latest
 
       - name: scan image via Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: ${{ env.IMAGE_PREFIX }}/myriade-web:${{ github.sha }}
           format: 'table'
@@ -66,7 +66,7 @@ jobs:
           severity: 'CRITICAL,HIGH'
 
       - name: Scan api image via Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@0.36.0
         with:
           image-ref: ${{ env.IMAGE_PREFIX }}/myriade-web:${{ github.sha }}
           format: 'table'
