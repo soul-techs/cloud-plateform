@@ -71,8 +71,8 @@ jobs:
         run: |
           SHA=${{ github.sha }}
           cd k8s/overlays/local
-          kustomize edit set image ghcr.io/soul-techs/myriade-web=ghcr.io/soul-techs/myriade-web:${SHA}
-          kustomize edit set image ghcr.io/soul-techs/myriade-api=ghcr.io/soul-techs/myriade-api:${SHA}
+          kustomize edit set image myriade-web=ghcr.io/soul-techs/myriade-web:${SHA}
+          kustomize edit set image myriade-api=ghcr.io/soul-techs/myriade-api:${SHA}
           cd ../../..
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
