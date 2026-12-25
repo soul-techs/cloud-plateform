@@ -3,42 +3,48 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 
 resources:
-  - ../../base
+- ../../base
 
 images:
-  - name: myriade-api
-    newName: ghcr.io/soul-techs/myriade-api
-    newTag: latest
-  - name: myriade-web
-    newName: ghcr.io/soul-techs/myriade-web
-    newTag: latest
+- name: ghcr.io/soul-techs/myriade-api
+  newName: ghcr.io/soul-techs/myriade-api
+  newTag: 7d61856e044bd7c434655a551fb468b9bcbb8a13
+- name: ghcr.io/soul-techs/myriade-web
+  newName: ghcr.io/soul-techs/myriade-web
+  newTag: 7d61856e044bd7c434655a551fb468b9bcbb8a13
+- name: myriade-api
+  newName: ghcr.io/soul-techs/myriade-api
+  newTag: latest
+- name: myriade-web
+  newName: ghcr.io/soul-techs/myriade-web
+  newTag: latest
 
 patches:
-  - patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/imagePullPolicy
-        value: IfNotPresent
-      - op: replace
-        path: /spec/replicas
-        value: 2
-      - op: add
-        path: /spec/template/spec/imagePullSecrets
-        value:
-          - name: ghcr-secret
-    target:
-      kind: Deployment
-      name: myriade-web
-  - patch: |-
-      - op: replace
-        path: /spec/template/spec/containers/0/imagePullPolicy
-        value: IfNotPresent
-      - op: replace
-        path: /spec/replicas
-        value: 3
-      - op: add
-        path: /spec/template/spec/imagePullSecrets
-        value:
-          - name: ghcr-secret
-    target:
-      kind: Deployment
-      name: myriade-api
+- patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/imagePullPolicy
+      value: IfNotPresent
+    - op: replace
+      path: /spec/replicas
+      value: 2
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+        - name: ghcr-secret
+  target:
+    kind: Deployment
+    name: myriade-web
+- patch: |-
+    - op: replace
+      path: /spec/template/spec/containers/0/imagePullPolicy
+      value: IfNotPresent
+    - op: replace
+      path: /spec/replicas
+      value: 3
+    - op: add
+      path: /spec/template/spec/imagePullSecrets
+      value:
+        - name: ghcr-secret
+  target:
+    kind: Deployment
+    name: myriade-api
