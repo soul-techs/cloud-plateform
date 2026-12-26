@@ -18,10 +18,13 @@ RUN mvn package -DskipTests
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
+# Correctifs Ubuntu et suppression de pebble, inutile à l'application
+RUN apt-get update \
+ && apt-get upgrade -y \
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -f /usr/bin/pebble
 
-
- COPY --from=build --chown=ubuntu:ubuntu\
-  /app/target/myriade-0.0.1-SNAPSHOT.jar app.jar
+COPY --from=build --chown=ubuntu:ubuntu /app/target/myriade-0.0.1-SNAPSHOT.jar app.jar
 
 # Basculer en utilisateur non-root (cohérent avec runAsUser: 1000)
 USER ubuntu

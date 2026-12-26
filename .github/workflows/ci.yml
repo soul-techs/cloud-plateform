@@ -11,24 +11,18 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ghcr.io/soul-techs
   WEB_IMAGE: ghcr.io/soul-techs/myriade-web
   API_IMAGE: ghcr.io/soul-techs/myriade-api
+  KUSTOMIZE_VERSION: 5.8.3
 
 jobs:
   build-and-scan:
     name: Build, Test and Security Scan
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      packages: write
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Java 21
-        uses: actions/setup-java@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
@@ -37,95 +31,119 @@ jobs:
       - name: Test API
         run: mvn -B clean verify
 
-      - name: Setup Docker buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Install kustomize
+        run: |
+          base="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}"
+          file="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$file"
+          curl -fsSLO "$base/checksums.txt"
+          grep " $file\$" checksums.txt | sha256sum -c -
+          tar -xzf "$file"
+          sudo install kustomize /usr/local/bin/kustomize
+
+      - name: Validate Kustomize
+        run: kustomize build k8s/overlays/local > /dev/null
+
+      - uses: docker/setup-buildx-action@v3
 
       - name: Build web image
         uses: docker/build-push-action@v6
         with:
           context: ./web
           load: true
-          push: false
           tags: ${{ env.WEB_IMAGE }}:${{ github.sha }}
 
-      - name: Build api image
+      - name: Build API image
         uses: docker/build-push-action@v6
         with:
           context: .
           load: true
-          push: false
           tags: ${{ env.API_IMAGE }}:${{ github.sha }}
 
-      - name: Trivy web Security Scan
-        uses: aquasecurity/trivy-action@master
+      - name: Trivy web scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          scan-type: image
           image-ref: ${{ env.WEB_IMAGE }}:${{ github.sha }}
-          format: table
           exit-code: '1'
           ignore-unfixed: true
           severity: HIGH,CRITICAL
           vuln-type: os,library
 
-      - name: Trivy API Security Scan
-        uses: aquasecurity/trivy-action@master
+      - name: Trivy API scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          scan-type: image
           image-ref: ${{ env.API_IMAGE }}:${{ github.sha }}
-          format: table
           exit-code: '1'
           ignore-unfixed: true
           severity: HIGH,CRITICAL
           vuln-type: os,library
 
-      - name: Login to GHCR
+      - name: Save images
         if: github.event_name == 'push'
-        uses: docker/login-action@v3
+        run: docker save -o images.tar "$WEB_IMAGE:$GITHUB_SHA" "$API_IMAGE:$GITHUB_SHA"
+
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: images
+          path: images.tar
+          retention-days: 1
+
+  publish:
+    name: Publish and update manifests
+    needs: build-and-scan
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: publish-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+
+      - name: Load images
+        run: docker load -i images.tar
+
+      - uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Push Web image
-        if: github.event_name == 'push'
+      - name: Push images
         run: |
-          docker tag ${{ env.WEB_IMAGE }}:${{ github.sha }} ${{ env.WEB_IMAGE }}:latest
-          docker push ${{ env.WEB_IMAGE }}:${{ github.sha }}
-          docker push ${{ env.WEB_IMAGE }}:latest
-
-      - name: Push API image
-        if: github.event_name == 'push'
-        run: |
-          docker tag ${{ env.API_IMAGE }}:${{ github.sha }} ${{ env.API_IMAGE }}:latest
-          docker push ${{ env.API_IMAGE }}:${{ github.sha }}
-          docker push ${{ env.API_IMAGE }}:latest
+          for image in "$WEB_IMAGE" "$API_IMAGE"; do
+            docker tag "$image:$GITHUB_SHA" "$image:latest"
+            docker push "$image:$GITHUB_SHA"
+            docker push "$image:latest"
+          done
 
       - name: Install kustomize
-        if: github.event_name == 'push'
         run: |
-          KUSTOMIZE_VERSION=5.8.3
-          curl -fsSLO "https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}/kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
-          tar -xzf kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz
+          base="https://github.com/kubernetes-sigs/kustomize/releases/download/kustomize%2Fv${KUSTOMIZE_VERSION}"
+          file="kustomize_v${KUSTOMIZE_VERSION}_linux_amd64.tar.gz"
+          cd "$RUNNER_TEMP"
+          curl -fsSLO "$base/$file"
+          curl -fsSLO "$base/checksums.txt"
+          grep " $file\$" checksums.txt | sha256sum -c -
+          tar -xzf "$file"
           sudo install kustomize /usr/local/bin/kustomize
 
-      - name: Validate Kustomize
-        if: github.event_name == 'push'
-        run: |
-          kustomize build k8s/overlays/local
-          echo "Kustomize validation successful"
-
       - name: Update Kubernetes images
-        if: github.event_name == 'push'
+        working-directory: k8s/overlays/local
         run: |
-          cd k8s/overlays/local
-          kustomize edit set image \
-            myriade-web=${{ env.WEB_IMAGE }}:${{ github.sha }}
-          kustomize edit set image \
-            myriade-api=${{ env.API_IMAGE }}:${{ github.sha }}
-          cd ../../..
+          kustomize edit set image "myriade-web=$WEB_IMAGE:$GITHUB_SHA"
+          kustomize edit set image "myriade-api=$API_IMAGE:$GITHUB_SHA"
+          kustomize build . > /dev/null
 
       - name: Commit Kubernetes changes
-        if: github.event_name == 'push'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
