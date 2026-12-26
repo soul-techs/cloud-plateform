@@ -4,7 +4,7 @@
 # ============================================================================
 
 # --- Stage 1 : build ---
-FROM node:24-alpine AS build
+FROM node:22-alpine3.24 AS build
 
 WORKDIR /app
 
@@ -24,7 +24,7 @@ RUN npm prune --omit=dev
 
 
 # --- Stage 2 : runtime ---
-FROM node:24-alpine AS runtime
+FROM node:22-alpine3.24 AS runtime
 
 WORKDIR /app
 
