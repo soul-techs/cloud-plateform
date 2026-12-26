@@ -18,7 +18,7 @@ RUN npm run build
 RUN npm prune --omit=dev
 
 # --- Stage 2 : runtime ---
-FROM node:22-alpine
+FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 
