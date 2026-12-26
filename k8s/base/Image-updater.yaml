@@ -1,0 +1,21 @@
+apiVersion: argocd-image-updater.argoproj.io/v1alpha1
+kind: ImageUpdater
+metadata:
+  name: myriade
+  namespace: argocd
+spec:
+  applicationRefs:
+    - namePattern: "myriade-local"
+      images:
+        - alias: "myriade-web"
+          imageName: "ghcr.io/soul-techs/myriade-web"
+          manifestTargets:
+            kustomize:
+              name: "myriade-web"
+        - alias: "myriade-api"
+          imageName: "ghcr.io/soul-techs/myriade-api"
+          manifestTargets:
+            kustomize:
+              name: "myriade-api"
+  writeBackConfig:
+    method: "git"
