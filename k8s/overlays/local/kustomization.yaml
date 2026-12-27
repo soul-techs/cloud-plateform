@@ -8,10 +8,10 @@ resources:
 images:
 - name: myriade-api
   newName: ghcr.io/soul-techs/myriade-api
-  newTag: e0a7ba41430f73ff359558e6649c7b6ffed01fb6
+  newTag: 7574faf6027fdf429ad20d1d8c2a54d63d2e754a
 - name: myriade-web
   newName: ghcr.io/soul-techs/myriade-web
-  newTag: e0a7ba41430f73ff359558e6649c7b6ffed01fb6
+  newTag: 7574faf6027fdf429ad20d1d8c2a54d63d2e754a
 
 patches:
 - patch: |-
