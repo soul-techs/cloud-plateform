@@ -49,7 +49,7 @@ patches:
         value: IfNotPresent
       - op: replace
         path: /spec/replicas
-        value: 2
+        value: 1
       - op: add
         path: /spec/template/spec/imagePullSecrets
         value:
@@ -68,7 +68,7 @@ patches:
         value: IfNotPresent
       - op: replace
         path: /spec/replicas
-        value: 2
+        value: 1
       - op: add
         path: /spec/template/spec/imagePullSecrets
         value:
