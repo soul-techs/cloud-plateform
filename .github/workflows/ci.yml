@@ -2,6 +2,8 @@ name: Myriade CI/CD
 
 on:
   push:
+    paths-ignore:
+      - 'k8s/**'
     branches: [main]
   pull_request:
     branches: [main]
@@ -13,7 +15,7 @@ env:
   REGISTRY: ghcr.io
   WEB_IMAGE: ghcr.io/soul-techs/myriade-web
   API_IMAGE: ghcr.io/soul-techs/myriade-api
-  KUSTOMIZE_VERSION: 5.8.3
+
 
 jobs:
   build-and-scan:
@@ -81,7 +83,6 @@ jobs:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
       packages: write
     concurrency:
       group: publish-main
@@ -109,4 +110,5 @@ jobs:
             docker push "$image:$GITHUB_SHA"
             docker push "$image:latest"
           done
-
+      - name: Validation Kustomize
+        run: kubectl kustomize k8s/overlays/local > /dev/null

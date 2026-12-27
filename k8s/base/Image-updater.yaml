@@ -4,6 +4,10 @@ metadata:
   name: myriade
   namespace: argocd
 spec:
+  commonUpdateSettings:
+    updateStrategy: "newest-build"
+    allowTags: "regexp:^[0-9a-f]{40}$"
+    pullSecret: "pullsecret:argocd/ghcr-secret"
   applicationRefs:
     - namePattern: "myriade-local"
       images:
@@ -19,3 +23,6 @@ spec:
               name: "myriade-api"
   writeBackConfig:
     method: "git"
+    gitConfig:
+      branch: "main"
+      writeBackTarget: "kustomization"
