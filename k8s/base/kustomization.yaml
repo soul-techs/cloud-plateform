@@ -13,6 +13,9 @@ resources:
   - postgres-pvc.yaml
   - postgres-deployment.yaml
   - postgres-service.yaml
+  - postgres-backup-cronjob.yaml
+  - postgres-backup-pvc.yaml
+  - postgres-backup-rbac.yaml
   #API
   - deployment.yaml
   - service.yaml

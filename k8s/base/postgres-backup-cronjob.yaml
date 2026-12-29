@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: postgres-backup
+  namespace: default
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Africa/Niamey"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 43200   # rattrape si le PC était éteint (12 h)
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          containers:
+            - name: backup
+              image: postgres:16-alpine
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: postgres-secret, key: POSTGRES_PASSWORD}
+                - name: PGUSER
+                  valueFrom:
+                    secretKeyRef: {name: postgres-secret, key: POSTGRES_USER}
+                - name: PGDATABASE
+                  valueFrom:
+                    secretKeyRef: {name: postgres-secret, key: POSTGRES_DB}
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  FILE=/backups/myriade-$(date +%Y-%m-%d-%H%M).dump
+                  pg_dump -h postgres -Fc -f "$FILE.tmp"
+                  mv "$FILE.tmp" "$FILE"
+                  find /backups -name 'myriade-*.dump' -mtime +7 -delete
+                  echo "Backup done: $FILE"
+                  ls -lh /backups/
+              volumeMounts:
+                - {name: backups, mountPath: /backups}
+          volumes:
+            - name: backups
+              persistentVolumeClaim:
+                claimName: postgres-backup-pvc
