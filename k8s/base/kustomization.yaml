@@ -4,6 +4,12 @@ kind: Kustomization
 namespace: default
 
 resources:
+  #Ressources
+  - limit-range.yaml
+  - resource-quota.yaml
+  - priority-class.yaml
+
+  #DB
   - postgres-pvc.yaml
   - postgres-deployment.yaml
   - postgres-service.yaml

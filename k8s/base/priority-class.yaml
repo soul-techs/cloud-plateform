@@ -1,0 +1,15 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: critical-app
+value: 1000000
+globalDefault: false
+description: "Critical application pods (API, Ingress)"
+
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: normal-app
+value: 1000
+description: "Normal applicatiom pods"

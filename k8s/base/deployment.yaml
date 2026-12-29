@@ -38,6 +38,7 @@ spec:
       labels:
         app: myriade-api
     spec:
+      priorityClassName: critical-app
       terminationGracePeriodSeconds: 30
 
       # --- securityContext du POD ---
