@@ -36,6 +36,7 @@ spec:
       labels:
         app: postgres
     spec:
+      priorityClassName: critical-app
       # Arrêt propre : laisse le temps à PostgreSQL de faire son CHECKPOINT.
       terminationGracePeriodSeconds: 60
 
