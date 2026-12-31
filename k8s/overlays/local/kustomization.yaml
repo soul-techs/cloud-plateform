@@ -11,7 +11,7 @@ images:
   newTag: 16332d34c603565a83dbf9a7930834ecaa96d271
 - name: myriade-web
   newName: ghcr.io/soul-techs/myriade-web
-  newTag: 16332d34c603565a83dbf9a7930834ecaa96d271
+  newTag: 3cf0f10647d1e12b507c669afc1c8cc0473b0f4a
 
 patches:
 - patch: |-
