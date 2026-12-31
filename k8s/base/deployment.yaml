@@ -68,6 +68,9 @@ spec:
 
           # Variables d'environnement depuis le Secret.
           # Le Secret doit exister avant le pod, sinon CreateContainerConfigError.
+          env:
+            - name: SPRING_PROFILE_ACTIVE
+              value: k8s
           envFrom:
             - secretRef:
                 name: myriade-api-secret

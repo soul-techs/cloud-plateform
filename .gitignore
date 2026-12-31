@@ -42,3 +42,4 @@ tls.crt
 *.secret.yaml
 postgres-secret.yaml
 myriade-api-secret.yaml
+.env
